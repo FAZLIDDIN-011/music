@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>music player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #0a0e27;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(138, 43, 226, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255, 20, 147, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 3em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 18px 25px;
+            font-size: 17px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(138, 43, 226, 0.3);
+            border-radius: 50px;
+            outline: none;
+            color: #fff;
+            transition: all 0.3s;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .search-input:focus {
+            border-color: #8a2be2;
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+        }
+
+        .search-btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 18px;
+            background: linear-gradient(135deg, #8a2be2, #da70d6);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(138, 43, 226, 0.4);
+            background: linear-gradient(135deg, #9932cc, #e066ff);
+        }
+
+        .search-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            text-align: center;
+            color: #8a2be2;
+            font-size: 20px;
+            display: none;
+            padding: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .results {
+            display: grid;
+            gap: 25px;
+        }
+
+        .track-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 25px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .track-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(138, 43, 226, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .track-card:hover::before {
+            left: 100%;
+        }
+
+        .track-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(138, 43, 226, 0.3);
+            border-color: rgba(138, 43, 226, 0.5);
+        }
+
+        .track-image {
+            width: 140px;
+            height: 140px;
+            border-radius: 15px;
+            object-fit: cover;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s;
+        }
+
+        .track-card:hover .track-image {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .track-info {
+            flex: 1;
+            position: relative;
+        }
+
+        .track-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .track-artist {
+            font-size: 17px;
+            color: #da70d6;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .track-album {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 15px;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background: rgba(138, 43, 226, 0.2);
+        }
+
+        .no-results {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 18px;
+        }
+
+        .error {
+            background: rgba(255, 107, 107, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            color: #ff6b6b;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .track-card {
+                flex-direction: column;
+            }
+            
+            .track-image {
+                width: 100%;
+                height: auto;
+            }
+
+            .search-box {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Music player</h1>
+        
+        <div class="search-box">
+            <input type="text" 
+                   class="search-input" 
+                   id="searchInput" 
+                   placeholder="Artist yoki qo'shiq nomini kiriting..." 
+                   value="Jaloliddin Ahmadaliyev">
+            <button class="search-btn" onclick="searchMusic()">🔍 Qidirish</button>
+        </div>
+
+        <div class="loading" id="loading">⏳ Yuklanmoqda...</div>
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        async function searchMusic() {
+            const searchTerm = document.getElementById('searchInput').value;
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            
+            if (!searchTerm.trim()) {
+                alert('Iltimos, qidiruv so\'zini kiriting!');
+                return;
+            }
+
+            loading.style.display = 'block';
+            results.innerHTML = '';
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ term: searchTerm })
+                });
+
+                const data = await response.json();
+                
+                loading.style.display = 'none';
+
+                if (data.error) {
+                    results.innerHTML = `<div class="error">❌ ${data.error}</div>`;
+                    return;
+                }
+
+                if (data.results && data.results.length > 0) {
+                    data.results.forEach(track => {
+                        if (track.previewUrl) {
+                            const card = document.createElement('div');
+                            card.className = 'track-card';
+                            card.innerHTML = `
+                                <img src="${track.artworkUrl100}" alt="${track.trackName}" class="track-image">
+                                <div class="track-info">
+                                    <div class="track-name">${track.trackName}</div>
+                                    <div class="track-artist">🎤 ${track.artistName}</div>
+                                    <div class="track-album">💿 ${track.collectionName || 'Album nomi yo\'q'}</div>
+                                    <audio controls>
+                                        <source src="${track.previewUrl}" type="audio/mp4">
+                                        Brauzeringiz audio ni qo'llab-quvvatlamaydi.
+                                    </audio>
+                                </div>
+                            `;
+                            results.appendChild(card);
+                        }
+                    });
+                } else {
+                    results.innerHTML = '<div class="no-results">😔 Hech narsa topilmadi. Boshqa so\'z bilan qidiring.</div>';
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                results.innerHTML = '<div class="error">❌ Xatolik yuz berdi. Iltimos, qaytadan urinib ko\'ring.</div>';
+                console.error('Error:', error);
+            }
+        }
+
+        // Enter tugmasi bosilganda qidirish
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchMusic();
+            }
+        });
+
+        // Sahifa yuklanganda avtomatik qidirish
+        window.onload = function() {
+            searchMusic();
+        };
+    </script>
+</body>
+</html>
